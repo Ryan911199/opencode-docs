@@ -1,0 +1,846 @@
+{
+  "version": "2.4",
+  "lastUpdated": "2026-01-26T01:15:00Z",
+  "infrastructureNotes": {
+    "unifiedCompose": "/home/ubuntu/ai/apps/docker-compose.yml",
+    "unifiedComposeReadme": "/home/ubuntu/ai/apps/README.md",
+    "migrationPlan": "/home/ubuntu/ai/apps/MIGRATION_PLAN.md",
+    "walmartMigration": "2026-01-12: Walmart projects moved to /home/ubuntu/ai/walmart/ subdirectory for better organization. Affected: walmart-dashboard, refreshTracker, trailerApp, liabilityTracker, DataProcessor, candy-redirect",
+    "phase34Changes": [
+      "research-webserver migrated from systemd to Docker",
+      "firefetch-ai-api migrated from systemd to Docker",
+      "Dozzle deployed on port 3100 (logs.firefetch.org)",
+      "Unified docker-compose.yml created for dormant services",
+      "Health check scripts added: check-services-health.sh, check-disk-space.sh",
+      "api.firefetch.org DNS fixed (A record → CNAME to tunnel)"
+    ]
+  },
+  "projects": [
+    {
+      "name": "emailServer",
+      "type": "service",
+      "path": "/home/ubuntu/ai/emailServer",
+      "status": "active",
+      "created": "2025-12-27",
+      "description": "Multi-tenant email service with SMTP receiving, DKIM sending, REST API, and webhooks. Integrates with Appwrite and ProjectHub.",
+      "features": [
+        "SMTP server for receiving emails",
+        "DKIM-signed email sending",
+        "Direct MX delivery with Gmail relay fallback",
+        "REST API for send/receive/manage",
+        "Webhook delivery to consuming services",
+        "Multi-mailbox support with per-mailbox retention",
+        "Appwrite storage with SQLite fallback queue",
+        "ProjectHub integration for email management UI"
+      ],
+      "hasServer": true,
+      "serverPort": 3011,
+      "smtpPort": 25,
+      "publicUrl": "https://mail.firefetch.org",
+      "techStack": ["TypeScript", "Node.js", "Express", "smtp-server", "nodemailer", "Appwrite", "SQLite"],
+      "agentsFile": "/home/ubuntu/ai/emailServer/AGENTS.md",
+      "implementationPlan": "/home/ubuntu/ai/emailServer/IMPLEMENTATION_PLAN.md",
+      "keyDirectories": {
+        "src": "/home/ubuntu/ai/emailServer/src",
+        "smtp": "/home/ubuntu/ai/emailServer/src/smtp",
+        "sender": "/home/ubuntu/ai/emailServer/src/sender",
+        "api": "/home/ubuntu/ai/emailServer/src/api",
+        "storage": "/home/ubuntu/ai/emailServer/src/storage"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "not-deployed",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/email-server.yml",
+        "notes": "Has docker-compose.yml, systemd service exists but inactive"
+      }
+    },
+    {
+      "name": "ProjectHub",
+      "type": "webapp",
+      "path": "/home/ubuntu/ai/ProjectHub",
+      "status": "development",
+      "created": "2025-12-25",
+      "description": "Unified backend management dashboard. Centralized project management, bug/feature tracking with external intake API, service management, and custom admin tabs.",
+      "features": [
+        "Project management with tech stack and notes",
+        "Bug tracking with external intake API",
+        "Feature request tracking with external intake API",
+        "Auto-collected device info (OS, browser, etc.)",
+        "AI prompt management",
+        "Service registry with restart capabilities",
+        "Custom admin tabs per project",
+        "Command palette (Cmd+K)",
+        "Activity logging and audit trail",
+        "Keyboard shortcuts"
+      ],
+      "hasServer": true,
+      "serverPort": 3010,
+      "publicUrl": "https://hub.firefetch.org",
+      "techStack": ["React 19", "TypeScript", "Vite 6", "Tailwind CSS 4", "TanStack Query", "Zustand", "Express", "Appwrite"],
+      "agentsFile": "/home/ubuntu/ai/ProjectHub/AGENTS.md",
+      "designDoc": "/home/ubuntu/ai/ProjectHub/DESIGN.md",
+      "keyDirectories": {
+        "src": "/home/ubuntu/ai/ProjectHub/src",
+        "client": "/home/ubuntu/ai/ProjectHub/src/client",
+        "server": "/home/ubuntu/ai/ProjectHub/src/server",
+        "shared": "/home/ubuntu/ai/ProjectHub/src/shared"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "not-deployed",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/projecthub.yml",
+        "notes": "Has docker-compose.yml, not currently running"
+      }
+    },
+    {
+      "name": "walmart-dashboard",
+      "type": "webapp",
+      "path": "/home/ubuntu/ai/walmart/walmart-dashboard",
+      "status": "on-ice",
+      "created": "2025-12-23",
+      "description": "Public-facing dashboard for work applications with bug reporting, feature requests, and project wikis",
+      "features": [
+        "Project listing with status indicators",
+        "Bug reporting with auto-detected system info",
+        "Feature request submissions",
+        "New app request submissions",
+        "Project wikis/documentation",
+        "Pushover notifications for bugs",
+        "ProjectHub integration for bugs/features"
+      ],
+      "hasServer": true,
+      "serverPort": 3005,
+      "apiPort": 3008,
+      "publicUrl": "https://wal.firefetch.org",
+      "techStack": ["React 19", "TypeScript", "Vite", "Tailwind CSS v4", "Appwrite", "Express"],
+      "agentsFile": "/home/ubuntu/ai/walmart/walmart-dashboard/AGENTS.md",
+      "keyDirectories": {
+        "src": "/home/ubuntu/ai/walmart/walmart-dashboard/src",
+        "components": "/home/ubuntu/ai/walmart/walmart-dashboard/src/components",
+        "pages": "/home/ubuntu/ai/walmart/walmart-dashboard/src/pages",
+        "services": "/home/ubuntu/ai/walmart/walmart-dashboard/src/lib/services",
+        "api": "/home/ubuntu/ai/walmart/walmart-dashboard/api"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "not-deployed",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/walmart-dashboard.yml",
+        "notes": "ON ICE - Walmart services paused, do not start"
+      }
+    },
+    {
+      "name": "DataProcessor",
+      "type": "automation",
+      "path": "/home/ubuntu/ai/walmart/DataProcessor",
+      "status": "active",
+      "created": "2025-12-09",
+      "description": "Email-based data processing platform with modular pipeline architecture. Email handling being migrated to emailServer.",
+      "features": [
+        "Email-triggered data processing (migrating to emailServer)",
+        "Docker sandbox for secure file processing",
+        "Modular pipeline architecture",
+        "Gmail relay with retry logic",
+        "Pushover notifications",
+        "Glassmorphism web dashboard",
+        "Real-time job tracking"
+      ],
+      "hasServer": true,
+      "serverPort": 3006,
+      "smtpPort": 2525,
+      "publicUrl": "https://dataprocessor.firefetch.org",
+      "email": "reports@firefetch.org",
+      "techStack": ["Python 3", "aiosmtpd", "pandas", "Flask", "Docker"],
+      "agentsFile": "/home/ubuntu/ai/walmart/DataProcessor/AGENTS.md",
+      "keyDirectories": {
+        "src": "/home/ubuntu/ai/walmart/DataProcessor/src",
+        "dashboard": "/home/ubuntu/ai/walmart/DataProcessor/src/dashboard",
+        "dashboardDb": "/home/ubuntu/ai/walmart/DataProcessor/src/dashboard/db",
+        "processors": "/home/ubuntu/ai/walmart/DataProcessor/src/processors",
+        "pipelines": "/home/ubuntu/ai/walmart/DataProcessor/src/pipelines"
+      },
+      "deployment": {
+        "method": "systemd",
+        "status": "running",
+        "serviceName": "dataprocessor.service",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/dataprocessor.yml",
+        "binding": "127.0.0.1:3006",
+        "notes": "Running via systemd user service, consider Docker migration"
+      }
+    },
+    {
+      "name": "dashboard",
+      "type": "webapp",
+      "path": "/home/ubuntu/ai/dashboard",
+      "status": "active",
+      "created": "2025-12-07",
+      "description": "Server monitoring and service management dashboard",
+      "features": [
+        "Real-time system metrics",
+        "Service status monitoring",
+        "Docker container monitoring",
+        "Dark mode UI"
+      ],
+      "hasServer": true,
+      "serverPort": 3002,
+      "publicUrl": "https://dashboard.firefetch.org",
+      "techStack": ["Next.js 14", "React", "Tailwind CSS", "SQLite"],
+      "agentsFile": "/home/ubuntu/ai/dashboard/AGENTS.md",
+      "keyDirectories": {
+        "src": "/home/ubuntu/ai/dashboard/src",
+        "database": "/home/ubuntu/ai/dashboard/src/lib/database",
+        "collectors": "/home/ubuntu/ai/dashboard/src/lib/collectors",
+        "components": "/home/ubuntu/ai/dashboard/src/components"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "not-deployed",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/dashboard.yml",
+        "notes": "Has docker-compose.yml, not currently running"
+      }
+    },
+    {
+      "name": "research",
+      "type": "automation",
+      "path": "/home/ubuntu/ai/research",
+      "status": "active",
+      "created": "2025-12-06",
+      "description": "AI-powered research automation system with web interface",
+      "features": [
+        "Deep research pipeline",
+        "Quick research pipeline",
+        "Interactive web dashboard",
+        "Research queue system"
+      ],
+      "hasServer": true,
+      "serverPort": 8847,
+      "publicUrl": "https://research.firefetch.org",
+      "techStack": ["Node.js", "Express", "HTML/CSS/JS"],
+      "agentsFile": "/home/ubuntu/ai/research/AGENTS.md",
+      "keyDirectories": {
+        "server": "/home/ubuntu/ai/research/server",
+        "routes": "/home/ubuntu/ai/research/server/routes",
+        "services": "/home/ubuntu/ai/research/server/services",
+        "projects": "/home/ubuntu/ai/research/projects"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "running",
+        "containerName": "research",
+        "composeFile": "/home/ubuntu/ai/apps/docker-compose.yml",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/research.yml",
+        "binding": "127.0.0.1:8847",
+        "notes": "Migrated from systemd to Docker in Phase 3-4 (2026-01-12)"
+      }
+    },
+    {
+      "name": "openchamber",
+      "type": "webapp",
+      "path": "/home/ubuntu/ai/openchamber",
+      "status": "active",
+      "created": "2026-01-11",
+      "description": "OpenChamber - Web interface for OpenCode AI assistant",
+      "features": [
+        "Web-based OpenCode interface",
+        "Session management",
+        "Real-time streaming responses"
+      ],
+      "hasServer": true,
+      "serverPort": 3020,
+      "publicUrl": "https://opencode.firefetch.org",
+      "techStack": ["Node.js", "TypeScript"],
+      "agentsFile": "/home/ubuntu/ai/openchamber/AGENTS.md",
+      "keyDirectories": {
+        "src": "/home/ubuntu/ai/openchamber/src"
+      },
+      "deployment": {
+        "method": "systemd",
+        "status": "running",
+        "serviceName": "openchamber.service",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/openchamber.yml",
+        "binding": "*:3020",
+        "notes": "SECURITY: Currently bound to all interfaces. Should bind to 127.0.0.1 and route through Traefik only. Keep as systemd due to interactive PTY requirements."
+      }
+    },
+    {
+      "name": "infrastructure",
+      "type": "infrastructure",
+      "path": "/home/ubuntu/ai/infrastructure",
+      "status": "active",
+      "created": "2025-12-07",
+      "description": "Network routing with Traefik reverse proxy and Cloudflare Tunnel",
+      "features": [
+        "Traefik reverse proxy",
+        "Cloudflare Tunnel integration",
+        "Service registry",
+        "Dynamic configuration"
+      ],
+      "hasServer": true,
+      "serverPort": 80,
+      "techStack": ["Traefik v3", "Cloudflare", "Docker"],
+      "agentsFile": "/home/ubuntu/ai/infrastructure/AGENTS.md",
+      "keyDirectories": {
+        "traefik": "/home/ubuntu/ai/infrastructure/traefik",
+        "dynamic": "/home/ubuntu/ai/infrastructure/traefik/dynamic",
+        "scripts": "/home/ubuntu/ai/infrastructure/scripts"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "running",
+        "containerName": "traefik",
+        "notes": "Core infrastructure - DO NOT MODIFY without careful planning"
+      }
+    },
+    {
+      "name": "liabilityTracker",
+      "type": "webapp",
+      "path": "/home/ubuntu/ai/walmart/liabilityTracker",
+      "status": "active",
+      "created": "2025-12-08",
+      "description": "Holiday merchandise liability tracker with Candy/GM sections and reporting",
+      "features": [
+        "Multi-store support",
+        "Real-time sync via Appwrite",
+        "Location-based tracking",
+        "Candy and GM sections per holiday",
+        "Holiday-specific theming",
+        "Overview/reports page",
+        "PWA with offline support"
+      ],
+      "hasServer": true,
+      "serverPort": 3004,
+      "publicUrl": "https://holiday.firefetch.org",
+      "techStack": ["React 19", "TypeScript", "Vite", "Tailwind CSS", "Appwrite", "React Router"],
+      "agentsFile": "/home/ubuntu/ai/walmart/liabilityTracker/AGENTS.md",
+      "keyDirectories": {
+        "src": "/home/ubuntu/ai/walmart/liabilityTracker/src",
+        "components": "/home/ubuntu/ai/walmart/liabilityTracker/src/components",
+        "lib": "/home/ubuntu/ai/walmart/liabilityTracker/src/lib"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "not-deployed",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/liability-tracker.yml",
+        "notes": "Has docker-compose.yml, not currently running"
+      }
+    },
+    {
+      "name": "backend",
+      "type": "infrastructure",
+      "path": "/home/ubuntu/ai/backend",
+      "status": "active",
+      "created": "2025-12-07",
+      "description": "Centralized Appwrite backend service for all projects",
+      "features": [
+        "User authentication",
+        "Document databases",
+        "File storage",
+        "Realtime subscriptions"
+      ],
+      "hasServer": true,
+      "serverPort": 8090,
+      "publicUrl": "https://backend.firefetch.org",
+      "techStack": ["Appwrite 1.8.0", "Docker"],
+      "agentsFile": null,
+      "keyDirectories": {
+        "config": "/home/ubuntu/ai/backend"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "running",
+        "containerName": "appwrite",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/appwrite.yml",
+        "binding": "127.0.0.1:8090",
+        "notes": "Core infrastructure - 27 containers total. DO NOT MODIFY without careful planning"
+      }
+    },
+    {
+      "name": "trailerApp",
+      "type": "webapp",
+      "path": "/home/ubuntu/ai/walmart/trailerApp",
+      "status": "on-ice",
+      "created": "2025-12-24",
+      "description": "Trailer/container yard management app with visual map interface",
+      "features": [
+        "Visual map with drag-and-drop trailers",
+        "Zone management for organizing trailers",
+        "Trailer status tracking (vispicked, located, uncategorized)",
+        "Fill level tracking (left/right)",
+        "Department categorization",
+        "Audit logging",
+        "Real-time sync via Appwrite"
+      ],
+      "hasServer": true,
+      "serverPort": 3009,
+      "publicUrl": "https://trailers.firefetch.org",
+      "techStack": ["Flutter 3.38", "Dart", "Appwrite", "Docker", "nginx"],
+      "agentsFile": "/home/ubuntu/ai/walmart/trailerApp/AGENTS.md",
+      "keyDirectories": {
+        "lib": "/home/ubuntu/ai/walmart/trailerApp/lib",
+        "models": "/home/ubuntu/ai/walmart/trailerApp/lib/models",
+        "providers": "/home/ubuntu/ai/walmart/trailerApp/lib/providers",
+        "screens": "/home/ubuntu/ai/walmart/trailerApp/lib/screens",
+        "services": "/home/ubuntu/ai/walmart/trailerApp/lib/services",
+        "widgets": "/home/ubuntu/ai/walmart/trailerApp/lib/widgets"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "not-deployed",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/trailer-app.yml",
+        "notes": "ON ICE - Walmart services paused, do not start"
+      }
+    },
+    {
+      "name": "refreshTracker",
+      "type": "webapp",
+      "path": "/home/ubuntu/ai/walmart/refreshTracker",
+      "status": "on-ice",
+      "created": "2025-12-27",
+      "description": "Yearly refresh task tracking app for retail stores with two-tier sign-off workflow",
+      "features": [
+        "Store-based access with 4-digit store numbers",
+        "48 predefined tasks across ACC, Asset Protection, Front End categories",
+        "Two-tier sign-off (employee signs, manager approves)",
+        "Real-time sync via Appwrite",
+        "Category filtering and search",
+        "Task progress tracking with status flow",
+        "Dark theme UI"
+      ],
+      "hasServer": true,
+      "serverPort": 3007,
+      "publicUrl": "https://refresh.firefetch.org",
+      "techStack": ["React 19", "TypeScript", "Vite", "Tailwind CSS v4", "Appwrite", "Docker", "nginx"],
+      "agentsFile": "/home/ubuntu/ai/walmart/refreshTracker/AGENTS.md",
+      "keyDirectories": {
+        "src": "/home/ubuntu/ai/walmart/refreshTracker/src",
+        "components": "/home/ubuntu/ai/walmart/refreshTracker/src/components",
+        "lib": "/home/ubuntu/ai/walmart/refreshTracker/src/lib",
+        "hooks": "/home/ubuntu/ai/walmart/refreshTracker/src/hooks"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "not-deployed",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/refresh-tracker.yml",
+        "notes": "ON ICE - Walmart services paused, do not start"
+      }
+    },
+    {
+      "name": "candy-redirect",
+      "type": "static",
+      "path": "/home/ubuntu/ai/walmart/candy-redirect",
+      "status": "active",
+      "created": "2025-12-27",
+      "description": "Static redirect page informing users the Candy Inventory app has moved to the Liability Tracker",
+      "features": [
+        "Redirect landing page with glassmorphism design",
+        "Links to Holiday Tracker (holiday.firefetch.org)",
+        "Links to all work projects (wal.firefetch.org)",
+        "Mobile-responsive design",
+        "Dark gradient background"
+      ],
+      "hasServer": true,
+      "serverPort": 3456,
+      "publicUrl": "https://candy.firefetch.org",
+      "techStack": ["HTML", "CSS", "nginx", "Docker"],
+      "agentsFile": "/home/ubuntu/ai/walmart/candy-redirect/AGENTS.md",
+      "keyDirectories": {
+        "root": "/home/ubuntu/ai/walmart/candy-redirect"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "not-deployed",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/candy-redirect.yml",
+        "notes": "Simple static redirect, deploy when needed"
+      }
+    },
+    {
+      "name": "firefetch-AI-API",
+      "type": "service",
+      "path": "/home/ubuntu/ai/firefetch-AI-API",
+      "status": "active",
+      "created": "2025-12-27",
+      "description": "AI-powered API service providing prompt generation and AI completion capabilities using Claude Agent SDK",
+      "features": [
+        "Generic AI completion endpoint",
+        "Bug fix prompt generation",
+        "Feature implementation prompt generation",
+        "API key authentication with rate limiting",
+        "Usage logging and analytics",
+        "Multiple model support",
+        "Appwrite database integration"
+      ],
+      "hasServer": true,
+      "serverPort": 3012,
+      "publicUrl": "https://api.firefetch.org/claudeagent",
+      "techStack": ["Node.js 20", "Express.js 4", "TypeScript 5", "Claude Agent SDK", "Appwrite", "Docker", "Traefik"],
+      "agentsFile": "/home/ubuntu/ai/firefetch-AI-API/AGENTS.md",
+      "keyDirectories": {
+        "src": "/home/ubuntu/ai/firefetch-AI-API/src",
+        "routes": "/home/ubuntu/ai/firefetch-AI-API/src/routes",
+        "services": "/home/ubuntu/ai/firefetch-AI-API/src/services",
+        "middleware": "/home/ubuntu/ai/firefetch-AI-API/src/middleware"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "running",
+        "containerName": "firefetch-ai-api",
+        "composeFile": "/home/ubuntu/ai/apps/docker-compose.yml",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/firefetch-ai-api.yml",
+        "binding": "0.0.0.0:3012",
+        "notes": "Migrated from systemd to Docker in Phase 3-4 (2026-01-12)"
+      }
+    },
+    {
+      "name": "firechat",
+      "type": "webapp",
+      "path": "/home/ubuntu/ai/firechat",
+      "status": "deployed",
+      "created": "2025-12-28",
+      "description": "Real-time messaging app with channels, DMs, group chats, and comprehensive notification system. Built with Flutter for cross-platform deployment.",
+      "features": [
+        "Public channels (viewable without login)",
+        "Direct messages (1-on-1)",
+        "Group chats",
+        "Real-time messaging via Appwrite Realtime",
+        "Text and image messages (10MB limit)",
+        "Message reactions, replies, @mentions",
+        "Read receipts and typing indicators",
+        "Online/offline presence",
+        "In-app and browser push notifications",
+        "Deep notification management (per-channel muting, DND)",
+        "User directory with search",
+        "Admin-only channel creation",
+        "Dark theme UI",
+        "Offline support with Hive caching"
+      ],
+      "hasServer": true,
+      "serverPort": 80,
+      "publicUrl": "https://chat.firefetch.org",
+      "techStack": ["Flutter 3.38", "Dart 3.10", "Flutter Bloc 8.1", "Appwrite 12.0", "go_router 13.0", "freezed", "Hive", "dartz"],
+      "agentsFile": "/home/ubuntu/ai/firechat/AGENTS.md",
+      "docsDir": "/home/ubuntu/ai/firechat/docs",
+      "keyDirectories": {
+        "lib": "/home/ubuntu/ai/firechat/lib",
+        "core": "/home/ubuntu/ai/firechat/lib/core",
+        "features": "/home/ubuntu/ai/firechat/lib/features",
+        "shared": "/home/ubuntu/ai/firechat/lib/shared",
+        "docs": "/home/ubuntu/ai/firechat/docs"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "not-deployed",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/firechat.yml",
+        "notes": "Has docker-compose.yml, not currently running"
+      }
+    },
+    {
+      "name": "cui",
+      "type": "webapp",
+      "path": "/home/ubuntu/ai/cui",
+      "status": "active",
+      "created": "2026-01-14",
+      "description": "Web UI Agent Platform based on Claude Code",
+      "features": [
+        "Web-based Claude interface",
+        "Agent capabilities",
+        "File system access"
+      ],
+      "hasServer": true,
+      "serverPort": 3015,
+      "publicUrl": "https://cui.firefetch.org",
+      "techStack": ["Node.js", "React", "Vite", "Docker"],
+      "agentsFile": "/home/ubuntu/ai/cui/AGENTS.md",
+      "keyDirectories": {
+        "src": "/home/ubuntu/ai/cui/src"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "running",
+        "containerName": "cui",
+        "composeFile": "/home/ubuntu/ai/apps/docker-compose.yml",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/cui.yml",
+        "binding": "127.0.0.1:3015",
+        "notes": "Added to unified compose"
+      }
+    },
+    {
+      "name": "Minecraft",
+      "type": "service",
+      "path": "/home/ubuntu/ai/Minecraft",
+      "status": "active",
+      "created": "2026-01-20",
+      "description": "Minecraft server management using Crafty Controller",
+      "features": [
+        "Web-based server management panel",
+        "Multiple Minecraft server support",
+        "Java and Bedrock server support",
+        "Server backups and scheduling",
+        "Player management",
+        "Console access",
+        "Dynmap integration"
+      ],
+      "hasServer": true,
+      "serverPort": 8444,
+      "publicUrl": "https://crafty.firefetch.org",
+      "techStack": ["Docker", "Crafty Controller 4", "Python"],
+      "agentsFile": "/home/ubuntu/ai/Minecraft/AGENTS.md",
+      "keyDirectories": {
+        "docker": "/home/ubuntu/ai/Minecraft/docker",
+        "servers": "/home/ubuntu/ai/Minecraft/docker/servers",
+        "backups": "/home/ubuntu/ai/Minecraft/docker/backups",
+        "config": "/home/ubuntu/ai/Minecraft/docker/config"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "running",
+        "containerName": "crafty",
+        "composeFile": "/home/ubuntu/ai/Minecraft/docker-compose.yml",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/crafty.yml",
+        "binding": "127.0.0.1:8444",
+        "gamePorts": ["25565-25570/tcp", "19132/udp", "8123/tcp"],
+        "notes": "Crafty panel on 8444, game ports exposed to internet"
+      }
+    },
+    {
+      "id": "mods-site",
+      "name": "Minecraft Mods Site",
+      "path": "/home/ubuntu/ai/Minecraft/mods-site",
+      "status": "active",
+      "port": 3030,
+      "url": "https://mods.firefetch.org",
+      "tech": ["React", "Vite", "Tailwind", "Docker", "nginx"],
+      "description": "Modpack download site for FireFetch Minecraft servers"
+    },
+    {
+      "name": "librechat",
+      "type": "webapp",
+      "path": "/home/ubuntu/ai/librechat",
+      "status": "active",
+      "created": "2026-01-26",
+      "description": "LibreChat - Enhanced ChatGPT clone supporting multiple AI providers with user-provided API keys",
+      "features": [
+        "Multi-provider AI chat (OpenAI, Anthropic, Google)",
+        "User-provided API keys",
+        "Conversation search via Meilisearch",
+        "User registration and authentication",
+        "Shared links",
+        "File uploads",
+        "Dark mode UI"
+      ],
+      "hasServer": true,
+      "serverPort": 3080,
+      "publicUrl": "https://libre.firefetch.org",
+      "techStack": ["Node.js", "React", "MongoDB", "Meilisearch", "Docker"],
+      "agentsFile": "/home/ubuntu/ai/librechat/AGENTS.md",
+      "keyDirectories": {
+        "root": "/home/ubuntu/ai/librechat",
+        "data": "/home/ubuntu/ai/librechat/data-node",
+        "uploads": "/home/ubuntu/ai/librechat/uploads",
+        "logs": "/home/ubuntu/ai/librechat/logs"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "running",
+        "containerName": "librechat",
+        "composeFile": "/home/ubuntu/ai/librechat/docker-compose.yml",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/librechat.yml",
+        "binding": "127.0.0.1:3080",
+        "notes": "Deployed 2026-01-26. Uses MongoDB and Meilisearch containers."
+      }
+    },
+    {
+      "name": "eigent",
+      "type": "webapp",
+      "path": "/home/ubuntu/ai/eigent",
+      "status": "active",
+      "created": "2026-01-27",
+      "description": "Eigent - Open source multi-agent AI workforce desktop app, deployed as web version. Built on CAMEL-AI framework for parallel task execution.",
+      "features": [
+        "Multi-agent workforce coordination",
+        "Parallel task execution",
+        "MCP (Model Context Protocol) integration",
+        "Human-in-the-loop support",
+        "Browser, Developer, Document, Multi-Modal agents",
+        "Custom model support (local/cloud)",
+        "Chat history and sharing"
+      ],
+      "hasServer": true,
+      "serverPort": 3050,
+      "publicUrl": "https://eigent.firefetch.org",
+      "techStack": ["React", "TypeScript", "Vite", "FastAPI", "PostgreSQL", "nginx", "Docker"],
+      "agentsFile": null,
+      "keyDirectories": {
+        "root": "/home/ubuntu/ai/eigent",
+        "src": "/home/ubuntu/ai/eigent/src",
+        "server": "/home/ubuntu/ai/eigent/server",
+        "distWeb": "/home/ubuntu/ai/eigent/dist-web"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "running",
+        "containerPrefix": "eigent_",
+        "composeFile": "/home/ubuntu/ai/eigent/docker-compose.web.yml",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/eigent.yml",
+        "binding": "127.0.0.1:3050",
+        "notes": "Deployed 2026-01-27. Web-only build (experimental) - Electron features disabled. 3 containers: postgres, api, web."
+      }
+    },
+    {
+      "name": "supabase",
+      "type": "infrastructure",
+      "path": "/home/ubuntu/ai/supabase",
+      "status": "active",
+      "created": "2026-01-27",
+      "description": "Self-hosted Supabase instance - PostgreSQL database, authentication, storage, realtime, and edge functions. Alternative to Appwrite with better AI/ML ecosystem integration.",
+      "features": [
+        "PostgreSQL 15 with pgvector for AI embeddings",
+        "GoTrue authentication service",
+        "PostgREST auto-generated REST API",
+        "Realtime WebSocket subscriptions",
+        "S3-compatible file storage",
+        "Edge functions (Deno runtime)",
+        "Kong API gateway",
+        "Studio dashboard UI",
+        "Connection pooling via Supavisor",
+        "Native LangChain/LlamaIndex integration"
+      ],
+      "hasServer": true,
+      "serverPort": 8100,
+      "publicUrl": "https://supa.firefetch.org",
+      "techStack": ["PostgreSQL 15", "Kong", "GoTrue", "PostgREST", "Deno", "Docker"],
+      "agentsFile": "/home/ubuntu/ai/supabase/AGENTS.md",
+      "keyDirectories": {
+        "root": "/home/ubuntu/ai/supabase",
+        "volumes": "/home/ubuntu/ai/supabase/volumes",
+        "db": "/home/ubuntu/ai/supabase/volumes/db",
+        "functions": "/home/ubuntu/ai/supabase/volumes/functions",
+        "storage": "/home/ubuntu/ai/supabase/volumes/storage"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "running",
+        "containerPrefix": "supabase-",
+        "composeFile": "/home/ubuntu/ai/supabase/docker-compose.yml",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/supabase.yml",
+        "binding": "127.0.0.1:8100",
+        "notes": "Deployed 2026-01-27. 13 containers total. Dashboard requires basic auth."
+      }
+    },
+    {
+      "name": "coolify",
+      "type": "infrastructure",
+      "path": "/data/coolify",
+      "status": "active",
+      "created": "2026-01-29",
+      "description": "Coolify - Self-hosted Platform-as-a-Service (PaaS). Open-source alternative to Heroku/Netlify/Vercel for deploying applications, databases, and services.",
+      "features": [
+        "One-click application deployments",
+        "Git-based deployments (GitHub, GitLab, Bitbucket)",
+        "Docker and Docker Compose support",
+        "Database deployments (PostgreSQL, MySQL, MongoDB, Redis)",
+        "SSL/TLS certificate management",
+        "Environment variable management",
+        "Automatic backups",
+        "Team collaboration",
+        "Webhook integrations",
+        "Resource monitoring"
+      ],
+      "hasServer": true,
+      "serverPort": 8000,
+      "publicUrl": "https://coolify.firefetch.org",
+      "techStack": ["PHP", "Laravel", "PostgreSQL", "Redis", "Docker"],
+      "agentsFile": null,
+      "keyDirectories": {
+        "root": "/data/coolify",
+        "source": "/data/coolify/source",
+        "databases": "/data/coolify/databases",
+        "backups": "/data/coolify/backups"
+      },
+      "deployment": {
+        "method": "docker",
+        "status": "running",
+        "containerPrefix": "coolify",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/coolify.yml",
+        "binding": "0.0.0.0:8000",
+        "notes": "Deployed 2026-01-29. 4 containers: coolify, coolify-db, coolify-redis, coolify-realtime. Installed via official script."
+      }
+    },
+    {
+      "name": "webTerminal",
+      "type": "webapp",
+      "path": "/home/ubuntu/ai/webTerminal",
+      "status": "active",
+      "created": "2026-01-27",
+      "description": "Web-based terminal access to the server using xterm.js. Provides secure browser-based shell access with password authentication.",
+      "features": [
+        "xterm.js terminal emulator",
+        "WebSocket-based PTY connection",
+        "Password authentication with session cookies",
+        "Auto-reconnect with exponential backoff",
+        "Responsive dark theme UI",
+        "Terminal resize support"
+      ],
+      "hasServer": true,
+      "serverPort": 3060,
+      "publicUrl": "https://term.firefetch.org",
+      "techStack": ["Node.js", "Express", "WebSocket", "node-pty", "xterm.js", "TypeScript", "Vite", "Docker"],
+      "agentsFile": "/home/ubuntu/ai/webTerminal/AGENTS.md",
+      "keyDirectories": {
+        "src": "/home/ubuntu/ai/webTerminal/src",
+        "server": "/home/ubuntu/ai/webTerminal/src/server",
+        "client": "/home/ubuntu/ai/webTerminal/src/client"
+      },
+      "deployment": {
+        "method": "systemd",
+        "status": "running",
+        "serviceName": "web-terminal.service",
+        "traefikConfig": "/home/ubuntu/ai/infrastructure/traefik/dynamic/web-terminal.yml",
+        "binding": "127.0.0.1:3060",
+        "notes": "SECURITY: Provides shell access - ensure strong password is set. Deployed 2026-01-27."
+      }
+    }
+  ],
+  "stats": {
+    "totalProjects": 20,
+    "activeProjects": 15,
+    "onIceProjects": 3,
+    "developmentProjects": 1,
+    "deployedProjects": 1,
+    "runningServices": 10,
+    "notDeployedServices": 8,
+    "projectsWithAgentsMd": 15,
+    "projectsNeedingAgentsMd": ["backend", "openchamber", "eigent"]
+  },
+  "deploymentSummary": {
+    "running": {
+      "docker": ["traefik", "appwrite (27 containers)", "research", "firefetch-ai-api", "dozzle", "crafty", "librechat", "supabase (13 containers)", "eigent (3 containers)", "coolify (4 containers)"],
+      "systemd": ["dataprocessor", "openchamber", "webTerminal"]
+    },
+    "notDeployed": [
+      "emailServer",
+      "ProjectHub",
+      "dashboard",
+      "liabilityTracker",
+      "candy-redirect",
+      "firechat"
+    ],
+    "onIce": [
+      "walmart-dashboard",
+      "trailerApp",
+      "refreshTracker"
+    ],
+    "unifiedComposeServices": {
+      "running": ["research", "firefetch-ai-api", "dozzle"],
+      "dormant": ["dashboard", "liability-tracker", "projecthub", "firechat", "candy-redirect"]
+    }
+  },
+  "securityNotes": [
+    "OpenChamber (3020) is bound to all interfaces - UFW blocks external access",
+    "clean.firefetch.org tunnel route removed (was orphan)",
+    "api.firefetch.org DNS fixed - now CNAME to tunnel",
+    "All services properly bound to localhost and routed through Traefik"
+  ],
+  "newScripts": [
+    "/home/ubuntu/ai/scripts/check-services-health.sh",
+    "/home/ubuntu/ai/scripts/check-disk-space.sh"
+  ]
+}
